@@ -1,0 +1,1394 @@
+   RESIZE
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>ONYX | Beyond Time & Space</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Noto+Kufi+Arabic:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+:root {
+    --purple: #bc13fe;
+    --purple-dim: rgba(188,19,254,0.15);
+    --purple-glow: rgba(188,19,254,0.5);
+    --blue-glow: rgba(0,163,255,0.4);
+    --bg: #000005;
+    --text: #e8e8ff;
+    --text-dim: rgba(200,200,255,0.6);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+    background: transparent;
+    color: var(--text);
+    font-family: 'Rajdhani', 'Noto Kufi Arabic', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+}
+
+/* ===== PAGES SYSTEM ===== */
+body.page-home    { height: 1600vh; }
+body.page-movies  { height: 100vh; overflow: hidden; }
+body.page-contact { height: 100vh; overflow: hidden; }
+
+/* ===== STARS CANVAS — ALWAYS VISIBLE ON ALL PAGES ===== */
+canvas#bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 0;
+    pointer-events: none;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* ===== NEBULA OVERLAY — ALWAYS VISIBLE ON ALL PAGES ===== */
+.nebula-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    display: block !important;
+    visibility: visible !important;
+    background:
+        radial-gradient(ellipse 80% 50% at 20% 80%, rgba(188,19,254,0.05) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 20%, rgba(0,163,255,0.05) 0%, transparent 60%);
+}
+
+/* ===== CURSOR (desktop only) ===== */
+#cursor {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+    display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+    #cursor { display: block; }
+    body { cursor: none; }
+}
+#cursor::before,
+#cursor::after {
+    content: '';
+    position: absolute;
+    background: #fff;
+    box-shadow: 0 0 8px #fff, 0 0 20px var(--purple);
+    border-radius: 1px;
+}
+#cursor::before { width: 2px; height: 20px; left: 50%; top: 0; transform: translateX(-50%); }
+#cursor::after  { width: 20px; height: 2px; top: 50%; left: 0; transform: translateY(-50%); }
+
+.particle {
+    position: fixed; background: var(--purple);
+    border-radius: 50%; pointer-events: none; z-index: 4999; opacity: 0.6;
+    transition: transform 0.8s ease-out, opacity 0.8s ease-out;
+}
+
+/* ===== SCROLL PROGRESS ===== */
+#scroll-progress {
+    position: fixed; top: 0; left: 0; height: 2px;
+    background: linear-gradient(90deg, #bc13fe, #00a3ff);
+    z-index: 9997; transition: width 0.1s;
+    box-shadow: 0 0 10px var(--purple);
+}
+
+/* ===== SECTION DOTS ===== */
+#section-counter {
+    position: fixed; right: 20px; top: 50%;
+    transform: translateY(-50%);
+    z-index: 500; display: flex; flex-direction: column;
+    align-items: center; gap: 10px;
+}
+@media (max-width: 768px) {
+    #section-counter { right: 10px; gap: 8px; }
+}
+.counter-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transition: all 0.3s; cursor: none;
+}
+.counter-dot.active {
+    background: var(--purple);
+    box-shadow: 0 0 10px var(--purple);
+    transform: scale(1.5);
+}
+
+/* ===== NAVBAR ===== */
+nav {
+    position: fixed; top: 0; width: 100%;
+    padding: 16px 40px;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 1000;
+    background: transparent;
+    backdrop-filter: none;
+    border-bottom: none;
+    animation: navSlideDown 1s 0.2s both;
+}
+@media (max-width: 768px) {
+    nav { padding: 14px 20px; }
+}
+@keyframes navSlideDown {
+    from { transform: translateY(-100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+.logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(18px, 4vw, 28px); font-weight: 900;
+    letter-spacing: 8px; color: #fff;
+    text-shadow: 0 0 20px var(--purple), 0 0 40px var(--purple);
+    position: relative; cursor: none;
+}
+.logo::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 0;
+    width: 100%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--purple), transparent);
+    animation: logoPulse 3s ease-in-out infinite;
+}
+@keyframes logoPulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+.nav-links { display: flex; gap: 24px; align-items: center; }
+@media (max-width: 480px) { .nav-links { gap: 14px; } }
+
+.nav-links a {
+    color: var(--text-dim); text-decoration: none;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.45rem, 1.5vw, 0.65rem); letter-spacing: 3px;
+    text-transform: uppercase;
+    transition: all 0.3s; cursor: none;
+    position: relative; padding-bottom: 4px;
+    white-space: nowrap;
+}
+.nav-links a::after {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    width: 0; height: 1px; background: var(--purple); transition: width 0.3s;
+}
+.nav-links a:hover { color: #fff; text-shadow: 0 0 15px var(--purple); }
+.nav-links a:hover::after { width: 100%; }
+.nav-contact {
+    border: 1px solid rgba(188,19,254,0.5) !important;
+    padding: 7px 18px !important; border-radius: 50px !important;
+    background: rgba(188,19,254,0.05) !important;
+}
+.nav-contact:hover { background: rgba(188,19,254,0.15) !important; box-shadow: 0 0 20px var(--purple-glow); }
+
+/* ===== HERO ===== */
+#hero {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 5; transition: opacity 0.5s;
+    overflow: hidden;
+}
+.hero-eyebrow {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.45rem, 1.5vw, 0.6rem); letter-spacing: 8px;
+    color: var(--purple); text-transform: uppercase;
+    margin-bottom: 20px; opacity: 0;
+    animation: fadeUp 1s 0.3s forwards;
+}
+
+#hero-title-wrap {
+    position: relative;
+    opacity: 0;
+    animation: fadeUp 1s 0.6s forwards;
+}
+#hero h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(3.5rem, 12vw, 9rem); font-weight: 900;
+    letter-spacing: clamp(10px, 3vw, 30px); text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 40px rgba(255,255,255,0.3), 0 0 80px var(--purple-glow), 0 0 160px rgba(188,19,254,0.2);
+    line-height: 1; position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 0;
+}
+
+#letter-o {
+    display: inline-block;
+    position: relative;
+    transform-origin: center center;
+    color: #fff;
+    text-shadow: 0 0 40px rgba(255,255,255,0.3), 0 0 80px var(--purple-glow);
+    will-change: transform, opacity;
+}
+
+#portal-overlay {
+    position: fixed;
+    top: 50%; left: 50%;
+    width: 0px; height: 0px;
+    transform: translate(-50%, -50%);
+    border-radius: 0;
+    background: radial-gradient(circle, rgba(0,0,5,1) 30%, rgba(188,19,254,0.4) 70%, rgba(0,0,5,1) 100%);
+    z-index: 6;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: 0 0 80px 40px rgba(188,19,254,0.3), inset 0 0 60px rgba(188,19,254,0.2);
+    transition: opacity 0.3s ease;
+}
+#portal-overlay.active { opacity: 1; }
+
+#hero-rest {
+    display: inline-block;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.glitch-1 {
+    font-family: 'Orbitron', sans-serif; font-size: clamp(3.5rem, 12vw, 9rem); font-weight: 900;
+    letter-spacing: clamp(10px,3vw,30px); color: #ff00ff; position: absolute; top: 0; left: 0;
+    clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+    animation: glitch1 8s infinite; opacity: 0; white-space: nowrap;
+}
+.glitch-2 {
+    font-family: 'Orbitron', sans-serif; font-size: clamp(3.5rem, 12vw, 9rem); font-weight: 900;
+    letter-spacing: clamp(10px,3vw,30px); color: #00ffff; position: absolute; top: 0; left: 0;
+    clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+    animation: glitch2 8s infinite; opacity: 0; white-space: nowrap;
+}
+@keyframes glitch1 {
+    0%,90%,100% { opacity: 0; transform: none; }
+    92% { opacity: 0.6; transform: translateX(-4px); }
+    94% { opacity: 0; }
+    96% { opacity: 0.4; transform: translateX(3px); }
+    98% { opacity: 0; }
+}
+@keyframes glitch2 {
+    0%,90%,100% { opacity: 0; transform: none; }
+    91% { opacity: 0.5; transform: translateX(5px); }
+    93% { opacity: 0; }
+    95% { opacity: 0.3; transform: translateX(-3px); }
+    97% { opacity: 0; }
+}
+.hero-sub {
+    font-size: clamp(0.7rem, 2vw, 1rem); letter-spacing: 6px;
+    color: var(--text-dim); text-transform: uppercase;
+    margin-top: 20px; opacity: 0;
+    animation: fadeUp 1s 0.9s forwards;
+}
+.hero-scroll-hint {
+    position: absolute; bottom: 40px;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 10px;
+    opacity: 0; animation: fadeUp 1s 1.5s forwards;
+}
+.hero-scroll-hint span {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.4rem, 1.2vw, 0.55rem); letter-spacing: 4px; color: var(--text-dim);
+}
+.scroll-line {
+    width: 1px; height: 60px;
+    background: linear-gradient(180deg, var(--purple), transparent);
+    animation: scrollPulse 2s infinite;
+}
+@keyframes scrollPulse { 0%,100% { opacity: 0.4; transform: scaleY(1); } 50% { opacity: 1; transform: scaleY(1.1); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+#hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(180deg, transparent 0px, transparent 3px, rgba(0,0,5,0.08) 3px, rgba(0,0,5,0.08) 4px);
+    pointer-events: none; z-index: 1;
+}
+.orb { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(188,19,254,0.12) 0%, transparent 70%); }
+.orb-1 { width: 600px; height: 600px; top: -100px; left: -150px; animation: orbFloat1 15s ease-in-out infinite; }
+.orb-2 { width: 400px; height: 400px; bottom: -50px; right: -100px; animation: orbFloat2 12s ease-in-out infinite; background: radial-gradient(circle, rgba(0,163,255,0.08) 0%, transparent 70%); }
+.orb-3 { width: 300px; height: 300px; top: 30%; right: 20%; animation: orbFloat3 18s ease-in-out infinite; }
+@keyframes orbFloat1 { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(30px,-20px) scale(1.05); } 66% { transform: translate(-20px,30px) scale(0.95); } }
+@keyframes orbFloat2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-30px,-40px) scale(1.1); } }
+@keyframes orbFloat3 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(20px,-30px); } }
+
+/* ===== ABOUT ===== */
+#about-section {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100vh;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 8%; flex-direction: row-reverse;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.7s ease; z-index: 10;
+}
+@media (max-width: 900px) {
+    #about-section { flex-direction: column; justify-content: center; gap: 30px; padding: 80px 6% 20px; }
+    .about-content { text-align: center; max-width: 100%; }
+    .about-stats { justify-content: center; }
+    .about-visuals { width: 240px; height: 280px; }
+}
+.about-content { text-align: right; max-width: 500px; }
+.about-tag { font-family: 'Orbitron', sans-serif; font-size: 0.55rem; letter-spacing: 6px; color: var(--purple); text-transform: uppercase; margin-bottom: 15px; display: block; }
+.about-title { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 700; color:#bc13fe; margin-bottom: 25px; line-height: 1.1; }
+.about-title span { color:#fff; }
+.about-text { font-size: clamp(14px, 2.5vw, 22px); line-height: 1.9; color: var(--text-dim); }
+.about-stats { display: flex; gap: 40px; margin-top: 40px; justify-content: flex-end; }
+.stat { text-align: center; }
+.stat-num { font-family: 'Orbitron', sans-serif; font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 900; color: var(--purple); display: block; line-height: 1; animation: countGlow 3s ease-in-out infinite; }
+@keyframes countGlow { 0%,100% { text-shadow: 0 0 10px var(--purple); } 50% { text-shadow: 0 0 30px var(--purple), 0 0 60px rgba(188,19,254,0.4); } }
+.stat-label { font-size: 0.7rem; letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; }
+
+.about-visuals { position: relative; width: 380px; height: 420px; flex-shrink: 0; }
+.hex-swap-wrap { position: absolute; top: 50%; left: 50%; width: 240px; height: 270px; transform: translate(-50%, -50%); }
+.hex-swap-1, .hex-swap-2 { position: absolute; width: 200px; height: 230px; clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); overflow: hidden; transform-origin: center center; }
+.hex-swap-1 { top: 0; left: 0; background: var(--purple-dim); border: 2px solid rgba(188,19,254,0.4); box-shadow: 0 0 20px rgba(188,19,254,0.2); animation: hexOrbit1 5s cubic-bezier(0.45,0,0.55,1) infinite; }
+.hex-swap-2 { top: 20px; left: 20px; background: rgba(0,163,255,0.1); border: 2px solid rgba(0,163,255,0.35); box-shadow: 0 0 20px rgba(0,163,255,0.15); animation: hexOrbit2 5s cubic-bezier(0.45,0,0.55,1) infinite; }
+.hex-swap-1 img, .hex-swap-2 img { width: 100%; height: 100%; object-fit: cover; opacity: 0.85; transition: opacity 0.4s; }
+@keyframes hexOrbit1 {
+    0%   { transform: translate(0px,0px) scale(1.0); z-index:2; filter: brightness(1) drop-shadow(0 0 12px rgba(188,19,254,0.5)); }
+    50%  { transform: translate(-20px,0px) scale(0.90); z-index:1; filter: brightness(0.55) drop-shadow(0 0 2px rgba(188,19,254,0.05)); }
+    100% { transform: translate(0px,0px) scale(1.0); z-index:2; filter: brightness(1) drop-shadow(0 0 12px rgba(188,19,254,0.5)); }
+}
+@keyframes hexOrbit2 {
+    0%   { transform: translate(0px,0px) scale(1.0); z-index:1; filter: brightness(0.7) drop-shadow(0 0 4px rgba(0,163,255,0.15)); }
+    50%  { transform: translate(18px,0px) scale(1.08); z-index:3; filter: brightness(1.1) drop-shadow(0 0 20px rgba(0,163,255,0.6)); }
+    100% { transform: translate(0px,0px) scale(1.0); z-index:1; filter: brightness(0.7) drop-shadow(0 0 4px rgba(0,163,255,0.15)); }
+}
+.about-glow-orb { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(188,19,254,0.12) 0%, transparent 70%); animation: orbPulse 4s ease-in-out infinite; pointer-events: none; }
+@keyframes orbPulse { 0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.7; } 50% { transform: translate(-50%,-50%) scale(1.15); opacity: 1; } }
+
+/* ===== GALLERY ===== */
+#gallery-container {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100vh;
+    display: none; align-items: center; justify-content: center;
+    perspective: 1200px; z-index: 20;
+}
+.gallery-title {
+    position: absolute; top: 100px; left: 50%; transform: translateX(-50%);
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.45rem, 1.5vw, 0.7rem); letter-spacing: 8px;
+    color: var(--text-dim); text-transform: uppercase; white-space: nowrap;
+    animation: titlePulse 3s ease-in-out infinite;
+}
+@keyframes titlePulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+.movie-card {
+    position: absolute; width: clamp(100px,12vw,160px); height: clamp(145px,17vw,232px);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    background: var(--purple-dim); border: 1px solid rgba(188,19,254,0.3);
+    cursor: none; transition: box-shadow 0.3s; overflow: hidden;
+}
+.movie-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.9)); z-index: 2; }
+.movie-card-label { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 3; text-align: center; white-space: nowrap; font-family: 'Orbitron', sans-serif; font-size: 0.45rem; letter-spacing: 2px; color: rgba(255,255,255,0.8); text-transform: uppercase; opacity: 0; transition: opacity 0.3s; }
+.movie-card:hover .movie-card-label { opacity: 1; }
+.movie-card img { width: 100%; height: 100%; object-fit: cover; transition: 0.4s; }
+.movie-card:hover img { transform: scale(1.12); }
+.movie-card:hover { box-shadow: 0 0 40px var(--purple-glow), 0 0 80px rgba(188,19,254,0.2); }
+
+/* ===== CHARACTERS ===== */
+#characters-section {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100vh;
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; z-index: 25;
+    opacity: 0; transition: opacity 0.7s;
+    padding: 80px 20px 20px;
+}
+#characters-section.visible { display: flex; opacity: 1; }
+.chars-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.45rem, 1.5vw, 0.65rem); letter-spacing: 10px;
+    color: var(--text-dim); text-transform: uppercase;
+    margin-bottom: 40px; position: relative; text-align: center;
+}
+.chars-title::after { content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); width: 60px; height: 1px; background: linear-gradient(90deg, transparent, var(--purple), transparent); }
+.characters-grid { display: flex; gap: clamp(12px, 2vw, 28px); align-items: flex-end; justify-content: center; flex-wrap: wrap; max-width: 1200px; padding: 0 20px; }
+.char-card { display: flex; flex-direction: column; align-items: center; cursor: none; transition: transform 0.4s ease; animation: charRise 0.6s both; }
+.char-card:nth-child(1) { animation-delay: 0.05s; } .char-card:nth-child(2) { animation-delay: 0.10s; } .char-card:nth-child(3) { animation-delay: 0.15s; }
+.char-card:nth-child(4) { animation-delay: 0.20s; } .char-card:nth-child(5) { animation-delay: 0.25s; } .char-card:nth-child(6) { animation-delay: 0.30s; }
+.char-card:nth-child(7) { animation-delay: 0.35s; } .char-card:nth-child(8) { animation-delay: 0.40s; }
+@keyframes charRise { from { opacity: 0; transform: translateY(50px) scale(0.85); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.char-card:hover { transform: translateY(-12px) scale(1.05); }
+.char-img-wrap { width: clamp(75px, 10vw, 120px); height: clamp(110px, 14vw, 175px); border-radius: 12px 12px 60px 60px; overflow: hidden; position: relative; border: 1px solid rgba(188,19,254,0.25); box-shadow: 0 0 20px rgba(0,0,0,0.6); transition: box-shadow 0.4s, border-color 0.4s; background: rgba(188,19,254,0.06); }
+.char-card:hover .char-img-wrap { border-color: var(--purple); box-shadow: 0 0 30px var(--purple-glow), 0 0 60px rgba(188,19,254,0.15); }
+.char-img-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform 0.4s; filter: saturate(0.8); }
+.char-card:hover .char-img-wrap img { transform: scale(1.08); filter: saturate(1.1); }
+.char-img-wrap::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(0,0,5,0.7)); z-index: 1; }
+.char-glow-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--purple); z-index: 2; box-shadow: 0 0 10px var(--purple); transform: scaleX(0); transform-origin: left; transition: transform 0.4s ease; }
+.char-card:hover .char-glow-bar { transform: scaleX(1); }
+.char-name { margin-top: 10px; font-family: 'Orbitron', sans-serif; font-size: clamp(0.4rem, 1.2vw, 0.52rem); letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; text-align: center; transition: color 0.3s; }
+.char-card:hover .char-name { color: var(--purple); text-shadow: 0 0 10px var(--purple-glow); }
+.char-movie { font-size: clamp(0.55rem, 1.2vw, 0.65rem); color: rgba(255,255,255,0.25); letter-spacing: 1px; margin-top: 4px; text-align: center; }
+
+/* ===== EXPLORE VIEWPORT ===== */
+#explore-viewport {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100vh;
+    display: none; z-index: 100; background: transparent;
+}
+.explore-slide { position: absolute; width: 100%; height: 100vh; display: none; align-items: center; justify-content: center; padding: 0 5%; }
+.slide-active { display: flex !important; animation: slideIn 0.8s ease; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ===== NASA SECTION ===== */
+.nasa-grid-mini {
+    position: absolute; left: clamp(20px, 8%, 15%); top: 50%;
+    transform: translateY(-50%);
+    width: clamp(220px, 40vw, 360px); height: clamp(220px, 40vw, 360px);
+    display: block;
+}
+.nasa-hex-item {
+    position: absolute;
+    width: clamp(80px, 12vw, 130px); height: clamp(92px, 14vw, 150px);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    border: 1px solid rgba(255,255,255,0.15); background: rgba(0,163,255,0.08);
+    transition: border-color 0.3s, box-shadow 0.3s; overflow: hidden; opacity: 0;
+}
+.nasa-hex-item img { width: 100%; height: 100%; object-fit: cover; opacity: 0.7; display: block; }
+.nasa-hex-item:hover { border-color: var(--purple); box-shadow: 0 0 25px var(--purple-glow); }
+.nasa-hex-item:nth-child(1) { top:  0px;   left:   0px; }
+.nasa-hex-item:nth-child(2) { top:  0px;   left: 115px; }
+.nasa-hex-item:nth-child(3) { top:  0px;   left: 230px; }
+.nasa-hex-item:nth-child(4) { top: 158px;  left:   0px; }
+.nasa-hex-item:nth-child(5) { top: 158px;  left: 115px; }
+.nasa-hex-item:nth-child(6) { top: 158px;  left: 230px; }
+.nasa-section.slide-active .nasa-hex-item { opacity: 1; }
+.nasa-section.slide-active .nasa-hex-item:nth-child(1) { animation: nasaItem1 2.4s cubic-bezier(0.34,1.1,0.64,1) 0.05s both; }
+@keyframes nasaItem1 { 0%{opacity:0;transform:translate(0,0) scale(0.4)} 35%{opacity:1;transform:translate(-165px,130px) scale(1.05)} 60%{opacity:1;transform:translate(-165px,130px) scale(1)} 100%{opacity:1;transform:translate(0,0) scale(1)} }
+.nasa-section.slide-active .nasa-hex-item:nth-child(2) { animation: nasaItem2 2.4s cubic-bezier(0.34,1.1,0.64,1) 0.10s both; }
+@keyframes nasaItem2 { 0%{opacity:0;transform:translate(0,0) scale(0.4)} 35%{opacity:1;transform:translate(0px,-195px) scale(1.05)} 60%{opacity:1;transform:translate(0px,-195px) scale(1)} 100%{opacity:1;transform:translate(0,0) scale(1)} }
+.nasa-section.slide-active .nasa-hex-item:nth-child(3) { animation: nasaItem3 2.4s cubic-bezier(0.34,1.1,0.64,1) 0.15s both; }
+@keyframes nasaItem3 { 0%{opacity:0;transform:translate(0,0) scale(0.4)} 35%{opacity:1;transform:translate(170px,-115px) scale(1.05)} 60%{opacity:1;transform:translate(170px,-115px) scale(1)} 100%{opacity:1;transform:translate(0,0) scale(1)} }
+.nasa-section.slide-active .nasa-hex-item:nth-child(4) { animation: nasaItem4 2.4s cubic-bezier(0.34,1.1,0.64,1) 0.20s both; }
+@keyframes nasaItem4 { 0%{opacity:0;transform:translate(0,0) scale(0.4)} 35%{opacity:1;transform:translate(-175px,-65px) scale(1.05)} 60%{opacity:1;transform:translate(-175px,-65px) scale(1)} 100%{opacity:1;transform:translate(0,0) scale(1)} }
+.nasa-section.slide-active .nasa-hex-item:nth-child(5) { animation: nasaItem5 2.4s cubic-bezier(0.34,1.1,0.64,1) 0.25s both; }
+@keyframes nasaItem5 { 0%{opacity:0;transform:translate(0,0) scale(0.4)} 35%{opacity:1;transform:translate(0px,185px) scale(1.05)} 60%{opacity:1;transform:translate(0px,185px) scale(1)} 100%{opacity:1;transform:translate(0,0) scale(1)} }
+.nasa-section.slide-active .nasa-hex-item:nth-child(6) { animation: nasaItem6 2.4s cubic-bezier(0.34,1.1,0.64,1) 0.30s both; }
+@keyframes nasaItem6 { 0%{opacity:0;transform:translate(0,0) scale(0.4)} 35%{opacity:1;transform:translate(175px,55px) scale(1.05)} 60%{opacity:1;transform:translate(175px,55px) scale(1)} 100%{opacity:1;transform:translate(0,0) scale(1)} }
+
+.nasa-info { position: absolute; right: clamp(20px, 8%, 10%); max-width: clamp(240px, 40vw, 380px); text-align: right; }
+.section-tag { font-family: 'Orbitron', sans-serif; font-size: 0.55rem; letter-spacing: 6px; color: var(--purple); text-transform: uppercase; margin-bottom: 12px; display: block; }
+.nasa-info h2, .planet-description h2 { font-size: clamp(1.5rem, 4vw, 2.8rem); font-weight: 700; color: #fff; margin-bottom: 18px; line-height: 1.1; }
+.nasa-info p, .planet-description p { font-size: clamp(12px, 2vw, 18px); line-height: 1.85; color: var(--text-dim); }
+.nasa-stat-row { display: flex; gap: 30px; margin-top: 30px; justify-content: flex-end; }
+.nasa-stat { text-align: center; }
+.nasa-stat .num { font-family: 'Orbitron', sans-serif; font-size: clamp(1.2rem, 3vw, 2rem); font-weight: 900; color: rgba(188,19,254,0.4); display: block; animation: countGlow 3s ease-in-out infinite; }
+.nasa-stat .lbl { font-size: 0.65rem; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; }
+
+/* ===== EARTH SECTION ===== */
+.earth-section { justify-content: flex-end !important; padding-right: 8% !important; }
+
+#earth-canvas-fixed {
+    position: fixed;
+    left: 8%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: clamp(220px, 35vw, 420px);
+    height: clamp(220px, 35vw, 420px);
+    border-radius: 50%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 101;
+    display: none;
+}
+
+.planet-description {
+    max-width: clamp(240px, 40vw, 380px); text-align: right;
+    border-right: 3px solid var(--purple);
+    padding: 28px 28px 28px 20px;
+    background: rgba(0,0,5,0.6);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    box-shadow: -4px 0 30px rgba(188,19,254,0.2);
+}
+.earth-facts { margin-top: 25px; display: flex; flex-direction: column; gap: 12px; }
+.fact-row { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(188,19,254,0.1); animation: factSlide 0.5s both; }
+.fact-row:nth-child(1) { animation-delay: 0.1s; } .fact-row:nth-child(2) { animation-delay: 0.2s; } .fact-row:nth-child(3) { animation-delay: 0.3s; }
+@keyframes factSlide { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+.fact-val { font-family: 'Orbitron', sans-serif; font-size: clamp(0.7rem, 1.8vw, 0.9rem); color: var(--purple); font-weight: 700; }
+.fact-lbl { font-size: clamp(0.65rem, 1.5vw, 0.8rem); color: var(--text-dim); }
+
+/* ===== FOOTER ===== */
+#footer {
+    position: fixed; bottom: 0; left: 0; width: 100%; z-index: 500;
+    background: linear-gradient(0deg, rgba(0,0,5,0.98) 0%, transparent 100%);
+    padding: 0 clamp(20px, 5%, 60px) 30px;
+    opacity: 0; pointer-events: none; transition: opacity 1s ease; display: flex; flex-direction: column;
+}
+#footer.visible { opacity: 1; pointer-events: all; }
+
+#quotes-rolling { width: 100%; padding: 50px 0 28px; display: flex; flex-direction: column; align-items: center; gap: 0; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
+#quotes-rolling.visible { opacity: 1; }
+.rolling-label { font-family: 'Orbitron', sans-serif; font-size: 0.5rem; letter-spacing: 8px; color: rgba(188,19,254,0.4); text-transform: uppercase; margin-bottom: 22px; }
+.rolling-track-wrap { width: 100%; overflow: hidden; position: relative; }
+.rolling-track { display: flex; white-space: nowrap; gap: 0; animation: rollQuotes 60s linear infinite; }
+@keyframes rollQuotes { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+.rolling-quote-item { display: inline-flex; align-items: baseline; gap: 18px; flex-shrink: 0; padding: 0 40px; }
+.rolling-quote-text { font-family: 'Rajdhani', sans-serif; font-size: clamp(0.8rem, 2vw, 1.05rem); font-weight: 300; letter-spacing: 1.5px; color: rgba(232,232,255,0.75); white-space: nowrap; }
+.rolling-quote-attr { font-family: 'Orbitron', sans-serif; font-size: 0.45rem; letter-spacing: 4px; color: var(--purple); text-transform: uppercase; white-space: nowrap; opacity: 0.7; }
+.rolling-sep { display: inline-block; width: 4px; height: 4px; background: var(--purple); border-radius: 50%; margin: 0 30px; opacity: 0.4; flex-shrink: 0; align-self: center; }
+
+.footer-glow-line { width: 100%; height: 1px; background: linear-gradient(90deg, transparent, var(--purple), rgba(188,19,254,0.4), var(--purple), transparent); margin-bottom: 30px; animation: lineFlow 4s linear infinite; background-size: 200% 100%; }
+@keyframes lineFlow { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.footer-inner { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+@media (max-width: 768px) { .footer-inner { grid-template-columns: 1fr 1fr; gap: 24px; } }
+@media (max-width: 480px) { .footer-inner { grid-template-columns: 1fr; } }
+.footer-brand .footer-logo { font-family: 'Orbitron', sans-serif; font-size: clamp(1.2rem, 4vw, 2rem); font-weight: 900; letter-spacing: 8px; color: #fff; text-shadow: 0 0 20px var(--purple); margin-bottom: 15px; display: block; }
+.footer-brand p { font-size: clamp(0.75rem, 2vw, 0.9rem); color: var(--text-dim); line-height: 1.7; max-width: 280px; }
+.footer-social { display: flex; gap: 15px; margin-top: 25px; }
+.social-icon { width: 38px; height: 38px; border: 1px solid rgba(188,19,254,0.3); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: none; transition: all 0.3s; font-size: 0.9rem; color: var(--text-dim); }
+.social-icon:hover { border-color: var(--purple); background: rgba(188,19,254,0.1); color: var(--purple); box-shadow: 0 0 15px var(--purple-glow); }
+.footer-col h4 { font-family: 'Orbitron', sans-serif; font-size: 0.6rem; letter-spacing: 4px; color: var(--purple); text-transform: uppercase; margin-bottom: 20px; }
+.footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.footer-col ul li a { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; transition: 0.3s; cursor: none; }
+.footer-col ul li a:hover { color: #fff; }
+.footer-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 25px; border-top: 1px solid rgba(188,19,254,0.1); flex-wrap: wrap; gap: 10px; }
+.footer-bottom p { font-size: 0.75rem; color: rgba(255,255,255,0.2); }
+.footer-bottom span { font-family: 'Orbitron', sans-serif; font-size: 0.6rem; letter-spacing: 4px; color: rgba(188,19,254,0.4); }
+
+/* ===== MOVIE MODAL ===== */
+#movie-modal {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+    background: rgba(0,0,5,0.25); backdrop-filter: blur(30px) saturate(1.5);
+    z-index: 3000; display: none; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.5s; padding: 20px;
+}
+#movie-modal.active { display: flex; opacity: 1; }
+.modal-content {
+    display: flex; gap: clamp(20px, 4vw, 60px); align-items: center;
+    max-width: min(80%, 900px); width: 100%;
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(188,19,254,0.2);
+    border-radius: 24px; padding: clamp(20px, 4vw, 50px);
+    backdrop-filter: blur(20px); box-shadow: 0 0 80px rgba(188,19,254,0.1);
+    animation: modalPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    flex-wrap: wrap;
+}
+@keyframes modalPop { from { opacity: 0; transform: scale(0.85) translateY(30px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.modal-img { width: clamp(140px, 20vw, 260px); border-radius: 16px; box-shadow: 0 0 60px rgba(188,19,254,0.4); flex-shrink: 0; }
+.modal-info { text-align: right; flex: 1; min-width: 200px; }
+.modal-info h1 { font-family: 'Orbitron', sans-serif; color: #fff; font-size: clamp(1.2rem, 3vw, 2.5rem); margin-bottom: 15px; text-shadow: 0 0 20px var(--purple); }
+.modal-info p { font-size: clamp(0.85rem, 1.8vw, 1.15rem); line-height: 1.9; color: var(--text-dim); }
+.modal-year { font-family: 'Orbitron', sans-serif; font-size: 0.7rem; letter-spacing: 4px; color: var(--purple); margin-bottom: 10px; display: block; }
+.modal-rating { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.stars { color: var(--purple); font-size: 1rem; letter-spacing: 4px; }
+.modal-actions { display: flex; gap: 16px; margin-top: 28px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.btn-back-galaxy { color: var(--purple); cursor: none; font-family: 'Orbitron', sans-serif; font-size: 0.7rem; letter-spacing: 2px; border: 1px solid rgba(188,19,254,0.4); padding: 10px 22px; border-radius: 50px; transition: 0.3s; background: transparent; text-decoration: none; display: inline-block; }
+.btn-back-galaxy:hover { background: rgba(188,19,254,0.12); box-shadow: 0 0 20px var(--purple-glow); }
+.btn-play { display: inline-flex; align-items: center; gap: 10px; background: linear-gradient(135deg, var(--purple), #7b00c4); color: #fff; cursor: none; font-family: 'Orbitron', sans-serif; font-size: 0.7rem; letter-spacing: 2px; border: none; padding: 10px 26px; border-radius: 50px; transition: 0.3s; box-shadow: 0 0 20px var(--purple-glow); text-decoration: none; }
+.btn-play:hover { box-shadow: 0 0 40px var(--purple-glow), 0 0 80px rgba(188,19,254,0.3); transform: scale(1.04); }
+.btn-play .play-icon { width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 12px solid #fff; display: inline-block; }
+.close-btn-top { position: absolute; top: 40px; left: 50px; color: rgba(188,19,254,0.5); cursor: none; font-size: 0.9rem; font-family: 'Orbitron', sans-serif; letter-spacing: 2px; border: 1px solid rgba(188,19,254,0.15); padding: 8px 20px; border-radius: 50px; transition: 0.3s; background: transparent; }
+.close-btn-top:hover { background: rgba(188,19,254,0.06); }
+
+/* ===== MOVIES PAGE ===== */
+#movies-page {
+    display: none;
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100vh;
+    z-index: 200; overflow-y: auto;
+    /* ✅ شفاف تماماً — النجوم تظهر من الخلف */
+    background: transparent !important;
+}
+#movies-page.active { display: block; }
+.movies-page-inner {
+    min-height: 100vh;
+    padding: clamp(80px, 10vh, 140px) clamp(20px, 5%, 80px) 80px;
+    display: flex; flex-direction: column; align-items: flex-start;
+    /* ✅ شفاف تماماً */
+    background: transparent !important;
+}
+.movies-page-title { font-family: 'Orbitron', sans-serif; font-size: clamp(0.45rem, 1.5vw, 0.6rem); letter-spacing: 10px; color: var(--purple); text-transform: uppercase; margin-bottom: 50px; }
+.movies-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 18vw, 180px), 1fr)); gap: clamp(12px, 2vw, 24px); width: 100%; }
+.movie-grid-card { border-radius: 16px; overflow: hidden; background: rgba(188,19,254,0.05); border: 1px solid rgba(188,19,254,0.15); cursor: none; transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease; position: relative; }
+.movie-grid-card:hover { transform: translateY(-8px) scale(1.03); border-color: var(--purple); box-shadow: 0 0 40px rgba(188,19,254,0.3); }
+.movie-grid-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; transition: transform 0.4s; }
+.movie-grid-card:hover img { transform: scale(1.06); }
+.movie-grid-info { padding: 14px; }
+.movie-grid-title { font-family: 'Orbitron', sans-serif; font-size: clamp(0.4rem, 1.2vw, 0.55rem); letter-spacing: 2px; color: #fff; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.movie-grid-year { font-size: 0.75rem; color: var(--text-dim); letter-spacing: 1px; }
+.movie-grid-overlay { position: absolute; inset: 0; background: rgba(0,0,5,0); transition: background 0.3s; display: flex; align-items: center; justify-content: center; }
+.movie-grid-card:hover .movie-grid-overlay { background: rgba(0,0,5,0.25); }
+.movie-grid-play { opacity: 0; transform: scale(0.6); transition: opacity 0.3s, transform 0.3s; width: 50px; height: 50px; border-radius: 50%; background: rgba(188,19,254,0.9); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px var(--purple-glow); }
+.movie-grid-card:hover .movie-grid-play { opacity: 1; transform: scale(1); }
+.movie-grid-play::after { content: ''; width: 0; height: 0; border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 14px solid #fff; margin-left: 3px; }
+.movie-slot-empty { border-radius: 16px; overflow: hidden; background: rgba(188,19,254,0.03); border: 1px dashed rgba(188,19,254,0.2); cursor: none; transition: all 0.35s ease; position: relative; aspect-ratio: 2/3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 200px; }
+.movie-slot-empty:hover { border-color: var(--purple); background: rgba(188,19,254,0.07); box-shadow: 0 0 30px rgba(188,19,254,0.15); }
+.slot-icon { font-size: 2rem; opacity: 0.2; transition: opacity 0.3s; }
+.movie-slot-empty:hover .slot-icon { opacity: 0.5; }
+.slot-label { font-family: 'Orbitron', sans-serif; font-size: 0.45rem; letter-spacing: 3px; color: rgba(188,19,254,0.3); text-transform: uppercase; text-align: center; transition: color 0.3s; }
+.movie-slot-empty:hover .slot-label { color: rgba(188,19,254,0.6); }
+.slot-plus { width: 40px; height: 40px; border-radius: 50%; border: 1px dashed rgba(188,19,254,0.25); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: rgba(188,19,254,0.25); transition: all 0.3s; }
+.movie-slot-empty:hover .slot-plus { border-color: var(--purple); color: var(--purple); box-shadow: 0 0 15px rgba(188,19,254,0.3); }
+
+/* ===== CONTACT PAGE ===== */
+#contact-page {
+    display: none; position: fixed; top: 0; left: 0;
+    width: 100%; height: 100vh; z-index: 200;
+    align-items: center; justify-content: center;
+    /* ✅ شفاف تماماً — النجوم تظهر من الخلف */
+    background: transparent !important;
+    padding: 20px;
+}
+#contact-page.active { display: flex; }
+.contact-page-box { background: rgba(10,0,25,0.85); border: 1px solid rgba(188,19,254,0.3); border-radius: 24px; padding: clamp(30px, 5vw, 60px); max-width: 520px; width: 100%; text-align: center; box-shadow: 0 0 80px rgba(188,19,254,0.15); animation: modalPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; backdrop-filter: blur(16px); }
+.contact-page-box h2 { font-family: 'Orbitron', sans-serif; font-size: clamp(1.4rem, 4vw, 2rem); color: #fff; text-shadow: 0 0 20px var(--purple); margin-bottom: 8px; }
+.contact-page-box p { color: var(--text-dim); font-size: clamp(0.85rem, 2vw, 1rem); margin-bottom: 30px; line-height: 1.7; }
+.contact-page-box input, .contact-page-box textarea { width: 100%; background: rgba(188,19,254,0.05); border: 1px solid rgba(188,19,254,0.25); border-radius: 10px; padding: 12px 16px; color: var(--text); font-family: 'Rajdhani', sans-serif; font-size: 1rem; margin-bottom: 14px; outline: none; transition: border-color 0.3s; }
+.contact-page-box input:focus, .contact-page-box textarea:focus { border-color: var(--purple); }
+.contact-page-box textarea { resize: vertical; min-height: 100px; }
+.contact-send-btn { width: 100%; background: linear-gradient(135deg, var(--purple), #7b00c4); color: #fff; border: none; padding: 14px; border-radius: 50px; font-family: 'Orbitron', sans-serif; font-size: 0.75rem; letter-spacing: 3px; cursor: none; transition: 0.3s; box-shadow: 0 0 20px var(--purple-glow); }
+.contact-send-btn:hover { box-shadow: 0 0 40px var(--purple-glow); transform: scale(1.02); }
+.contact-back-btn { display: inline-block; margin-top: 18px; color: rgba(188,19,254,0.5); cursor: none; font-family: 'Orbitron', sans-serif; font-size: 0.65rem; letter-spacing: 2px; background: none; border: none; transition: color 0.3s; }
+.contact-back-btn:hover { color: var(--purple); }
+
+/* ===== MUSIC BTN ===== */
+#music-btn {
+    position: fixed; bottom: 30px; left: 30px; z-index: 2000;
+    background: rgba(188,19,254,0.08); border: 1px solid rgba(188,19,254,0.4);
+    color: #fff; padding: 10px 22px; border-radius: 50px;
+    cursor: none; font-family: 'Rajdhani', sans-serif;
+    font-size: clamp(0.75rem, 2vw, 0.85rem); letter-spacing: 2px;
+    transition: all 0.3s; backdrop-filter: blur(10px);
+}
+#music-btn:hover { background: rgba(188,19,254,0.2); box-shadow: 0 0 20px var(--purple-glow); }
+@media (max-width: 480px) { #music-btn { bottom: 16px; left: 16px; padding: 8px 14px; font-size: 0.75rem; } }
+
+/* Page transition overlay */
+#page-transition { position: fixed; inset: 0; background: #000005; z-index: 10000; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+#page-transition.fade-in  { opacity: 1; pointer-events: all; }
+#page-transition.fade-out { opacity: 0; pointer-events: none; }
+
+/* ===== RESPONSIVE EARTH SECTION ===== */
+@media (max-width: 900px) {
+    .earth-section { justify-content: center !important; padding: 0 5% !important; }
+    .nasa-grid-mini { position: relative; left: auto; top: auto; transform: none; margin-bottom: 20px; scale: 0.7; transform-origin: center center; }
+    .nasa-info { position: relative; right: auto; text-align: center; max-width: 100%; }
+    .nasa-stat-row { justify-content: center; }
+    .planet-description { max-width: 90%; border-right: none; border-top: 3px solid var(--purple); text-align: center; }
+    .fact-row { justify-content: center; }
+    #earth-canvas-fixed { left: 50%; transform: translate(-50%, -50%); top: 35%; width: 200px; height: 200px; }
+}
+    </style>
+</head>
+<body class="page-home">
+
+<!-- ✅ النجوم والنيبيولا موجودين دايماً في أول الـ body — قبل أي حاجة تانية -->
+<canvas id="bg"></canvas>
+<div class="nebula-overlay"></div>
+
+<div id="cursor"></div>
+<div id="scroll-progress"></div>
+<div id="page-transition"></div>
+<div id="portal-overlay"></div>
+
+<div id="section-counter">
+    <div class="counter-dot active" title="Home"></div>
+    <div class="counter-dot" title="About"></div>
+    <div class="counter-dot" title="Movies"></div>
+    <div class="counter-dot" title="Characters"></div>
+    <div class="counter-dot" title="NASA"></div>
+    <div class="counter-dot" title="Earth"></div>
+    <div class="counter-dot" title="Quotes"></div>
+</div>
+
+<button id="music-btn" onclick="toggleMusic()">🔈 تشغيل الموسيقى</button>
+
+<audio id="space-audio" loop>
+    <source src="audio/WhatsApp Audio 2026-04-24 at 2.39.48 AM.mpeg" type="audio/mpeg">
+</audio>
+
+<nav>
+    <div class="logo" id="nav-logo" onclick="goHome()" style="cursor:none;">ONYX</div>
+    <div class="nav-links">
+        <a href="#" onclick="goHome(); return false;">Home</a>
+        <a href="#" onclick="goMovies(); return false;">Movies</a>
+        <a href="#" class="nav-contact" onclick="goContact(); return false;">Connect with us</a>
+    </div>
+</nav>
+
+<!-- ==================== HOME PAGE SECTIONS ==================== -->
+
+<div id="hero">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="hero-eyebrow">Galactic Experience · 2026</div>
+    <div id="hero-title-wrap">
+        <h1>
+            <span id="letter-o">O</span><span id="hero-rest">NYX</span>
+        </h1>
+        <div class="glitch-1">ONYX</div>
+        <div class="glitch-2">ONYX</div>
+    </div>
+    <p class="hero-sub">Beyond Time &amp; Space</p>
+    <div class="hero-scroll-hint">
+        <div class="scroll-line"></div>
+        <span>Scroll to Explore</span>
+    </div>
+</div>
+
+<div id="about-section">
+    <div class="about-content">
+        <h2 class="about-title">Our <span>Story</span></h2>
+        <p class="about-text">ONYX is a cinematic space-themed website that takes you beyond time and reality into the mysteries of the universe.
+            It explores the beauty of space through sci-fi movies, planets, stars, and immersive visual storytelling.</p>
+        <div class="about-stats">
+            <div class="stat"><span class="stat-num">500+</span><span class="stat-label">Film</span></div>
+            <div class="stat"><span class="stat-num">4K</span><span class="stat-label">Quality</span></div>
+            <div class="stat"><span class="stat-num">∞</span><span class="stat-label">Universe</span></div>
+        </div>
+    </div>
+    <div class="about-visuals">
+        <div class="about-glow-orb"></div>
+        <div class="hex-swap-wrap">
+            <div class="hex-swap-1"><img src="image/WhatsApp Image 2026-04-28 at 6.15.54 PM.jpeg" alt="space"></div>
+            <div class="hex-swap-2"><img src="image/WhatsApp Image 2026-04-28 at 6.17.01 PM.jpeg" alt="galaxy"></div>
+        </div>
+    </div>
+</div>
+
+<div id="gallery-container">
+    <div class="gallery-title">— Scroll to Orbit the Collection —</div>
+</div>
+
+<div id="characters-section">
+    <div class="chars-title">— Iconic Characters of the Cosmos —</div>
+    <div class="characters-grid" id="characters-grid"></div>
+</div>
+
+<div id="explore-viewport">
+    <section class="explore-slide nasa-section">
+        <div class="nasa-grid-mini">
+            <div class="nasa-hex-item"><img src="https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&q=80&w=300" alt="nasa1"></div>
+            <div class="nasa-hex-item"><img src="https://images.unsplash.com/photo-1454789548928-9efd52dc4031?auto=format&fit=crop&q=80&w=300" alt="nasa2"></div>
+            <div class="nasa-hex-item"><img src="https://images.unsplash.com/photo-1517976487492-5750f3195933?auto=format&fit=crop&q=80&w=300" alt="nasa3"></div>
+            <div class="nasa-hex-item"><img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=300" alt="nasa4"></div>
+            <div class="nasa-hex-item"><img src="https://images.unsplash.com/photo-1541185933-ef5d8ed016c2?auto=format&fit=crop&q=80&w=300" alt="nasa5"></div>
+            <div class="nasa-hex-item"><img src="https://images.unsplash.com/photo-1446776877081-d282a0f896e2?auto=format&fit=crop&q=80&w=300" alt="nasa6"></div>
+        </div>
+        <div class="nasa-info">
+            <span class="section-tag">Space Agency</span>
+            <h2>NASA & Astronauts</h2>
+            <p>NASA is the United States space agency, established in 1958. It is responsible for space exploration, sending astronauts, and developing rockets and satellites. It has achieved major milestones like landing on the Moon and studying planets and the universe.</p>
+            <div class="nasa-stat-row">
+                <div class="nasa-stat"><span class="num">135</span><span class="lbl">Missions</span></div>
+                <div class="nasa-stat"><span class="num">600+</span><span class="lbl">Astronauts</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="explore-slide earth-section">
+        <div class="planet-description">
+            <span class="section-tag">Our Planet · كوكبنا</span>
+            <h2>الكرة<br>الأرضية</h2>
+            <p>تأمل جمال كوكبنا الأزرق الـ 3D وهو يدور حول نفسه، حيث تلتقي التكنولوجيا بالواقع.</p>
+            <div class="earth-facts">
+                <div class="fact-row">
+                    <span class="fact-lbl">المسافة من الشمس</span>
+                    <span class="fact-val">149.6M km</span>
+                </div>
+                <div class="fact-row">
+                    <span class="fact-lbl">القطر</span>
+                    <span class="fact-val">12,742 km</span>
+                </div>
+                <div class="fact-row">
+                    <span class="fact-lbl">عمر الكوكب</span>
+                    <span class="fact-val">4.5B Years</span>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<canvas id="earth-canvas-fixed"></canvas>
+
+<footer id="footer">
+    <div id="quotes-rolling">
+        <div class="rolling-label">◈ Words from Beyond the Stars ◈</div>
+        <div class="rolling-track-wrap">
+            <div class="rolling-track" id="rolling-track"></div>
+        </div>
+    </div>
+    <div class="footer-glow-line"></div>
+    <div class="footer-inner">
+        <div class="footer-brand">
+            <span class="footer-logo">ONYX</span>
+            <p>منصة سينمائية كونية تأخذك إلى ما وراء الزمن والفضاء. تجربة بصرية لا مثيل لها في الكون المرئي.</p>
+            <div class="footer-social">
+                <div class="social-icon">𝕏</div>
+                <div class="social-icon">▶</div>
+                <div class="social-icon">◉</div>
+                <div class="social-icon">in</div>
+            </div>
+        </div>
+        <div class="footer-col">
+            <h4>Navigate</h4>
+            <ul>
+                <li><a href="#" onclick="goHome();return false;">Home</a></li>
+                <li><a href="#" onclick="goMovies();return false;">Movies</a></li>
+                <li><a href="#">Characters</a></li>
+                <li><a href="#">NASA</a></li>
+                <li><a href="#">Earth</a></li>
+            </ul>
+        </div>
+        <div class="footer-col">
+            <h4>Universe</h4>
+            <ul>
+                <li><a href="#">Sci-Fi</a></li>
+                <li><a href="#">Space Docs</a></li>
+                <li><a href="#">4K Streams</a></li>
+                <li><a href="#">Originals</a></li>
+            </ul>
+        </div>
+        <div class="footer-col">
+            <h4>Company</h4>
+            <ul>
+                <li><a href="#">About Us</a></li>
+                <li><a href="#">Careers</a></li>
+                <li><a href="#" onclick="goContact();return false;">Contact</a></li>
+                <li><a href="#">Press</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>© 2026 ONYX. All rights reserved across the universe.</p>
+        <span>BEYOND · TIME · AND · SPACE</span>
+    </div>
+</footer>
+
+<!-- ==================== MOVIES PAGE ==================== -->
+<div id="movies-page">
+    <div class="movies-page-inner">
+        <div class="movies-page-title">◈ The Galaxy Collection ◈</div>
+        <div class="movies-grid" id="movies-page-grid"></div>
+    </div>
+</div>
+
+<!-- ==================== CONTACT PAGE ==================== -->
+<div id="contact-page">
+    <div class="contact-page-box">
+        <h2>Connect with Us</h2>
+        <p>Reach out from across the galaxy. We'll respond at the speed of light.</p>
+        <input type="text" placeholder="Your Name" />
+        <input type="email" placeholder="Your Email" />
+        <textarea placeholder="Your message from the stars..."></textarea>
+        <button class="contact-send-btn" onclick="sendContactPage()">TRANSMIT MESSAGE ✦</button>
+        <button class="contact-back-btn" onclick="goHome()">← Return to Universe</button>
+    </div>
+</div>
+
+<!-- ==================== MOVIE MODAL ==================== -->
+<div id="movie-modal">
+    <span class="close-btn-top" onclick="closeModal()">✕</span>
+    <div class="modal-content">
+        <img src="" class="modal-img" id="modalImg" alt="movie poster">
+        <div class="modal-info">
+            <span class="modal-year" id="modalYear"></span>
+            <h1 id="modalTitle"></h1>
+            <p id="modalDesc"></p>
+            <div class="modal-rating">
+                <span class="stars" id="modalStars">★★★★★</span>
+            </div>
+            <div class="modal-actions">
+                <span class="btn-back-galaxy" onclick="closeModal()">← Back to Galaxy</span>
+                <a id="modalPlayBtn" href="#" target="_blank" class="btn-play" onclick="return handlePlay(event)">
+                    <span class="play-icon"></span> Play Movie
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ============================================================
+   CURSOR
+   ============================================================ */
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', (e) => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top  = e.clientY + 'px';
+    createParticle(e.clientX, e.clientY);
+});
+let particleThrottle = 0;
+function createParticle(x, y) {
+    particleThrottle++;
+    if (particleThrottle % 2 !== 0) return;
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 3 + 1;
+    p.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px;`;
+    document.body.appendChild(p);
+    requestAnimationFrame(() => {
+        p.style.transform = `translate(${(Math.random()-0.5)*40}px,${(Math.random()-0.5)*40}px)`;
+        p.style.opacity = '0';
+    });
+    setTimeout(() => p.remove(), 900);
+}
+
+/* ============================================================
+   MOVIES DATA
+   ============================================================ */
+const movies = [
+    { title:"Ad Astra",           year:"2019", desc:"As he journeys through space—from the Moon to Mars and beyond—he faces isolation, emotional struggles, and the truth about his father's mission. The story focuses more on inner emotions and human connection than action.", img:"image/WhatsApp Image 2026-04-28 at 4.32.35 PM.jpeg", rating:"★★★★★", link:"" },
+    { title:"Solitary",           year:"2020", desc:"Solitary is a sci-fi drama about a man who wakes up inside a small pod in space, realizing he is part of a mission designed to transport prisoners to a distant planet.", img:"image/WhatsApp Image 2026-04-28 at 5.58.23 PM.jpeg", rating:"★★★★☆", link:"" },
+    { title:"First Man",          year:"2018", desc:"The story follows his personal and professional journey leading up to the Apollo 11 Moon Landing, where he became the first human to walk on the Moon.", img:"image/WhatsApp Image 2026-04-28 at 4.29.48 PM.jpeg", rating:"★★★★★", link:"" },
+    { title:"The Martian",        year:"2015", desc:"The story follows astronaut Mark Watney, who is accidentally left behind on Mars after his crew believes he has died during a storm.", img:"image/WhatsApp Image 2026-04-28 at 4.43.48 PM.jpeg", rating:"★★★★★", link:"" },
+    { title:"Gravity",            year:"2013", desc:"Dr. Ryan Stone and veteran astronaut Matt Kowalski must fight to survive in the dangerous environment of space with limited oxygen and no contact with Earth.", img:"image/WhatsApp Image 2026-04-28 at 4.32.34 PM.jpeg", rating:"★★★★☆", link:"" },
+    { title:"Interstellar",       year:"2014", desc:"The story follows a group of astronauts who travel through a wormhole in search of a new habitable planet as Earth becomes increasingly unlivable.", img:"image/WhatsApp Image 2026-04-28 at 4.40.42 PM.jpeg", rating:"★★★★★", link:"" },
+    { title:"The Moon",           year:"2023", desc:"A South Korean sci-fi drama about an astronaut who goes on a mission to the Moon, but a serious accident leaves him stranded in space.", img:"image/WhatsApp Image 2026-04-28 at 5.42.33 PM.jpeg", rating:"★★★★☆", link:"" },
+    { title:"2001: A Space Odyssey", year:"1968", desc:"The story follows a mysterious space mission to investigate a strange signal coming from Jupiter, assisted by the advanced AI HAL 9000.", img:"image/WhatsApp Image 2026-04-28 at 5.02.33 PM.jpeg", rating:"★★★☆☆", link:"" },
+    { title:"WALL-E",             year:"2008", desc:"A small waste-collecting robot named WALL-E is left alone on a deserted Earth. His lonely life changes when he meets a sleek robot named EVE.", img:"image/WhatsApp Image 2026-04-28 at 5.14.00 PM.jpeg", rating:"★★★★☆", link:"" }
+];
+
+const PLACEHOLDER_SLOTS = 9;
+
+/* ============================================================
+   THREE.JS — Stars Background (يشتغل على كل الصفحات دايماً)
+   ============================================================ */
+const bgCanvas  = document.querySelector('#bg');
+const scene     = new THREE.Scene();
+scene.background = new THREE.Color(0x000005);
+
+const camera    = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 1000);
+const renderer  = new THREE.WebGLRenderer({ canvas: bgCanvas, antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+camera.position.z = 30;
+
+/* إضافة النجوم */
+function addStar() {
+    const geo  = new THREE.SphereGeometry(0.08, 8, 8);
+    const mat  = new THREE.MeshBasicMaterial({ color: Math.random() > 0.9 ? 0xbc13fe : 0xffffff });
+    const star = new THREE.Mesh(geo, mat);
+    const [x,y,z] = Array(3).fill().map(() => THREE.MathUtils.randFloatSpread(300));
+    star.position.set(x,y,z);
+    scene.add(star);
+}
+Array(2500).fill().forEach(addStar);
+
+/* إضافة غبار البنفسجي */
+const nebulaGeo = new THREE.BufferGeometry();
+const nebulaPos = new Float32Array(300 * 3);
+for (let i = 0; i < 900; i++) nebulaPos[i] = THREE.MathUtils.randFloatSpread(150);
+nebulaGeo.setAttribute('position', new THREE.BufferAttribute(nebulaPos, 3));
+scene.add(new THREE.Points(nebulaGeo, new THREE.PointsMaterial({ color: 0xbc13fe, size: 0.15, transparent: true, opacity: 0.25 })));
+
+scene.add(new THREE.AmbientLight(0x222244));
+const sun = new THREE.DirectionalLight(0xfff5e0, 1.2);
+sun.position.set(8, 4, 6);
+scene.add(sun);
+const purpleLight = new THREE.PointLight(0xbc13fe, 0.5, 80);
+purpleLight.position.set(-20, 10, 15);
+scene.add(purpleLight);
+
+/* ============================================================
+   THREE.JS — Earth
+   ============================================================ */
+const earthCanvas = document.getElementById('earth-canvas-fixed');
+Object.assign(earthCanvas.style, {
+    position: 'fixed', left: '8%', top: '50%',
+    transform: 'translateY(-50%)',
+    width: 'clamp(220px, 35vw, 420px)', height: 'clamp(220px, 35vw, 420px)',
+    borderRadius: '50%', display: 'none', zIndex: '102', pointerEvents: 'none'
+});
+
+const earthScene    = new THREE.Scene();
+const earthCamera   = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+const earthRenderer = new THREE.WebGLRenderer({ canvas: earthCanvas, antialias: true, alpha: true });
+earthRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+earthCamera.position.z = 2.8;
+
+const texLoader = new THREE.TextureLoader();
+const eTex  = texLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_atmos_2048.jpg');
+const eNorm = texLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_normal_2048.jpg');
+const eSpec = texLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_specular_2048.jpg');
+
+const earthMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 64, 64),
+    new THREE.MeshPhongMaterial({ map: eTex, normalMap: eNorm, specularMap: eSpec, specular: new THREE.Color(0x4488bb), shininess: 12 })
+);
+earthScene.add(earthMesh);
+
+const atmGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(1.02, 64, 64),
+    new THREE.MeshBasicMaterial({ color: 0x0088ff, transparent: true, opacity: 0.06, side: THREE.BackSide })
+);
+earthScene.add(atmGlow);
+
+const eSun = new THREE.DirectionalLight(0xfff8e8, 1.4);
+eSun.position.set(5, 3, 5);
+earthScene.add(eSun);
+earthScene.add(new THREE.AmbientLight(0x112244, 0.6));
+
+function resizeEarthRenderer() {
+    earthRenderer.setSize(420, 420, false);
+    earthCamera.aspect = 1;
+    earthCamera.updateProjectionMatrix();
+}
+resizeEarthRenderer();
+
+/* ============================================================
+   PORTAL ANIMATION
+   ============================================================ */
+const letterO       = document.getElementById('letter-o');
+const heroRest      = document.getElementById('hero-rest');
+const portalOverlay = document.getElementById('portal-overlay');
+
+function updatePortal(s, vh) {
+    const p = Math.min(1, s / (vh * 0.8));
+    if (p <= 0) {
+        letterO.style.transform    = 'scale(1)';
+        letterO.style.textShadow   = '';
+        heroRest.style.opacity     = '1';
+        heroRest.style.transform   = 'translateX(0)';
+        portalOverlay.style.width  = '0px';
+        portalOverlay.style.height = '0px';
+        portalOverlay.style.opacity = '0';
+        portalOverlay.classList.remove('active');
+        return;
+    }
+    const phase1 = Math.min(1, p / 0.5);
+    const oScale = 1 + phase1 * 10;
+    letterO.style.transform      = `scale(${oScale})`;
+    letterO.style.transformOrigin = 'center center';
+    letterO.style.textShadow     = `0 0 ${60*phase1}px var(--purple), 0 0 ${120*phase1}px rgba(188,19,254,0.6)`;
+    heroRest.style.opacity       = Math.max(0, 1 - phase1 * 3).toString();
+    heroRest.style.transform     = `translateX(${phase1 * 20}px)`;
+
+    const phase3 = Math.max(0, Math.min(1, (p - 0.55) / 0.45));
+    if (phase3 > 0) {
+        const maxDim = Math.sqrt(innerWidth*innerWidth + innerHeight*innerHeight) * 2.4;
+        const size   = phase3 * maxDim;
+        portalOverlay.style.width   = size + 'px';
+        portalOverlay.style.height  = size + 'px';
+        portalOverlay.style.opacity = Math.min(1, phase3 * 1.6).toString();
+        portalOverlay.classList.add('active');
+    } else {
+        portalOverlay.style.width   = '0px';
+        portalOverlay.style.height  = '0px';
+        portalOverlay.style.opacity = '0';
+        portalOverlay.classList.remove('active');
+    }
+}
+
+/* ============================================================
+   PAGE NAVIGATION
+   ============================================================ */
+let currentPage = 'home';
+
+function transitionTo(fn) {
+    const overlay = document.getElementById('page-transition');
+    overlay.classList.add('fade-in');
+    setTimeout(() => {
+        fn();
+        overlay.classList.remove('fade-in');
+        overlay.classList.add('fade-out');
+        setTimeout(() => overlay.classList.remove('fade-out'), 500);
+    }, 400);
+}
+
+function goHome() {
+    transitionTo(() => {
+        currentPage = 'home';
+        document.body.className = 'page-home';
+        document.getElementById('movies-page').classList.remove('active');
+        document.getElementById('contact-page').classList.remove('active');
+        document.getElementById('section-counter').style.display = 'flex';
+        document.getElementById('nav-logo').style.display = 'block';
+        window.scrollTo(0, 0);
+    });
+}
+
+function goMovies() {
+    transitionTo(() => {
+        currentPage = 'movies';
+        document.body.className = 'page-movies';
+        document.getElementById('movies-page').classList.add('active');
+        document.getElementById('contact-page').classList.remove('active');
+        document.getElementById('section-counter').style.display = 'none';
+        document.getElementById('nav-logo').style.display = 'none';
+        buildMoviesPage();
+    });
+}
+
+function goContact() {
+    transitionTo(() => {
+        currentPage = 'contact';
+        document.body.className = 'page-contact';
+        document.getElementById('contact-page').classList.add('active');
+        document.getElementById('movies-page').classList.remove('active');
+        document.getElementById('section-counter').style.display = 'none';
+        document.getElementById('nav-logo').style.display = 'none';
+    });
+}
+
+/* ============================================================
+   BUILD MOVIES PAGE
+   ============================================================ */
+function buildMoviesPage() {
+    const grid = document.getElementById('movies-page-grid');
+    if (grid.children.length > 0) return;
+    movies.forEach(m => {
+        const card = document.createElement('div');
+        card.className = 'movie-grid-card';
+        card.innerHTML = `
+            <img src="${m.img}" alt="${m.title}">
+            <div class="movie-grid-overlay"><div class="movie-grid-play"></div></div>
+            <div class="movie-grid-info">
+                <span class="movie-grid-title">${m.title}</span>
+                <span class="movie-grid-year">${m.year} · ${m.rating}</span>
+            </div>`;
+        card.onclick = () => openMovie(m);
+        grid.appendChild(card);
+    });
+    for (let i = 0; i < PLACEHOLDER_SLOTS; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'movie-slot-empty';
+        slot.innerHTML = `<div class="slot-plus">+</div><span class="slot-label">Coming Soon</span>`;
+        grid.appendChild(slot);
+    }
+}
+
+/* ============================================================
+   GALLERY CARDS (home orbit)
+   ============================================================ */
+const galleryContainer = document.getElementById('gallery-container');
+const cards = [];
+movies.forEach(m => {
+    const card = document.createElement('div');
+    card.className = 'movie-card';
+    card.innerHTML = `<img src="${m.img}" alt="${m.title}"><span class="movie-card-label">${m.title}</span>`;
+    card.onclick = () => openMovie(m);
+    galleryContainer.appendChild(card);
+    cards.push(card);
+});
+
+/* ============================================================
+   CHARACTERS
+   ============================================================ */
+const characterImgs = [
+    "image/Interstellar 🛸.jpg","image/Gravity.jpg","image/The Martian Film Movie Poster.jpg",
+    "image/download (3).jpg","image/WALL·E (2008)_.jpg","image/download (2).jpg",
+    "image/Ad Astra.jpg","image/First Man.jpg"
+];
+const charNames  = ["Cooper","Ryan Stone","Mark Watney","Sul Kyung-gu","Wall-E","Dave Bowman","Roy McBride","Neil Armstrong"];
+const charMovies = ["Interstellar","Gravity","The Martian","The moon","Wall-E & Eva","2001 Odyssey","Ad Astra","First Man"];
+const charsGrid  = document.getElementById('characters-grid');
+charNames.forEach((name, i) => {
+    const card = document.createElement('div');
+    card.className = 'char-card';
+    card.innerHTML = `
+        <div class="char-img-wrap">
+            <img src="${characterImgs[i]}" alt="${name}" loading="lazy">
+            <div class="char-glow-bar"></div>
+        </div>
+        <div class="char-name">${name}</div>
+        <div class="char-movie">${charMovies[i]}</div>`;
+    charsGrid.appendChild(card);
+});
+
+/* ============================================================
+   QUOTES TICKER
+   ============================================================ */
+const quotesData = [
+    { text: "We used to look up at the sky and wonder at our place in the stars.", author: "Cooper · Interstellar" },
+    { text: "Every human being has a basic instinct: to help each other out.", author: "Mark Watney · The Martian" },
+    { text: "You have to own your past mistakes, or they own you.", author: "Roy McBride · Ad Astra" },
+    { text: "Language is the foundation of civilization. It is the glue that holds a people together.", author: "Louise Banks · Arrival" },
+    { text: "The important achievement of Apollo was demonstrating that humanity is not forever chained to this planet.", author: "Neil Armstrong · First Man" },
+    { text: "I need to make it to the Hermes. I need to go to the Hermes right now.", author: "Ryan Stone · Gravity" }
+];
+const rollingTrack = document.getElementById('rolling-track');
+[...quotesData, ...quotesData].forEach(q => {
+    const item = document.createElement('span');
+    item.className = 'rolling-quote-item';
+    item.innerHTML = `<span class="rolling-quote-text">${q.text}</span><span class="rolling-quote-attr">— ${q.author}</span><span class="rolling-sep"></span>`;
+    rollingTrack.appendChild(item);
+});
+
+/* ============================================================
+   SCROLL LOGIC
+   ============================================================ */
+let rotation = 0, lerpRotation = 0;
+const dots          = document.querySelectorAll('.counter-dot');
+const progressBar   = document.getElementById('scroll-progress');
+const footer        = document.getElementById('footer');
+const quotesRolling = document.getElementById('quotes-rolling');
+const charsSection  = document.getElementById('characters-section');
+
+function updateDot(index) {
+    dots.forEach((d,i) => d.classList.toggle('active', i === index));
+}
+
+let wasNasaActive  = false;
+let isEarthVisible = false;
+
+window.addEventListener('scroll', () => {
+    if (currentPage !== 'home') return;
+
+    const s    = scrollY;
+    const vh   = innerHeight;
+    const totalScroll = document.body.scrollHeight - innerHeight;
+    progressBar.style.width = (s / totalScroll * 100) + '%';
+
+    const hero        = document.getElementById('hero');
+    const about       = document.getElementById('about-section');
+    const gallery     = document.getElementById('gallery-container');
+    const exploreView = document.getElementById('explore-viewport');
+
+    hero.style.opacity = Math.max(0, 1 - s / (vh * 0.7));
+    updatePortal(s, vh);
+
+    if (s >= vh * 0.8 && s < vh * 2.5) {
+        about.style.opacity = '1'; about.style.pointerEvents = 'all'; updateDot(1);
+    } else {
+        about.style.opacity = '0'; about.style.pointerEvents = 'none';
+        if (s < vh * 0.8) updateDot(0);
+    }
+
+    if (s >= vh * 2.5 && s < vh * 5.5) {
+        gallery.style.display = 'flex'; gallery.style.opacity = '1';
+        rotation = Math.min((s - vh * 2.5) * 0.5, 700);
+        updateDot(2);
+    } else {
+        gallery.style.display = 'none';
+    }
+
+    if (s >= vh * 5.5 && s < vh * 7.5) {
+        charsSection.style.display = 'flex';
+        setTimeout(() => charsSection.style.opacity = '1', 10);
+        charsSection.classList.add('visible');
+        updateDot(3);
+    } else {
+        charsSection.style.opacity = '0';
+        charsSection.classList.remove('visible');
+        if (s < vh * 5.5 || s >= vh * 7.5) charsSection.style.display = 'none';
+    }
+
+    if (s >= vh * 7.5 && s < vh * 11.5) {
+        exploreView.style.display = 'block';
+        const rel    = s - vh * 7.5;
+        const slides = document.querySelectorAll('.explore-slide');
+
+        const nasaActive = (rel >= 0 && rel < vh * 2);
+        if (nasaActive && !wasNasaActive) {
+            slides[0].classList.remove('slide-active');
+            requestAnimationFrame(() => slides[0].classList.add('slide-active'));
+            wasNasaActive = true;
+        } else if (!nasaActive) {
+            wasNasaActive = false;
+            slides[0].classList.remove('slide-active');
+        }
+
+        const earthActive = (rel >= vh * 2 && rel < vh * 4);
+        if (earthActive) {
+            slides[1].classList.add('slide-active');
+            earthCanvas.style.display = 'block';
+            isEarthVisible = true;
+            updateDot(5);
+        } else {
+            if (!nasaActive) slides[1].classList.remove('slide-active');
+            earthCanvas.style.display = 'none';
+            isEarthVisible = false;
+            if (nasaActive) updateDot(4);
+        }
+    } else {
+        exploreView.style.display = 'none';
+        earthCanvas.style.display = 'none';
+        isEarthVisible = false;
+        wasNasaActive = false;
+        document.querySelectorAll('.explore-slide').forEach(sl => sl.classList.remove('slide-active'));
+    }
+
+    if (s >= vh * 11.5) {
+        quotesRolling.classList.add('visible');
+        footer.classList.add('visible');
+        updateDot(6);
+    } else {
+        quotesRolling.classList.remove('visible');
+        footer.classList.remove('visible');
+    }
+});
+
+/* ============================================================
+   MAIN ANIMATION LOOP — النجوم تتحرك دايماً في كل الصفحات
+   ============================================================ */
+function animate() {
+    requestAnimationFrame(animate);
+
+    /* ✅ النجوم تدور دايماً بغض النظر عن الصفحة */
+    scene.rotation.y += 0.00025;
+    renderer.render(scene, camera);
+
+    /* Gallery orbit — بس في الـ home */
+    lerpRotation += (rotation - lerpRotation) * 0.08;
+    cards.forEach((card, i) => {
+        const angle  = (i / cards.length) * Math.PI * 2 + (lerpRotation * 0.02);
+        const radius = Math.min(520, innerWidth * 0.42);
+        const x  = Math.sin(angle) * radius;
+        const z  = Math.cos(angle) * radius;
+        const nZ = (z + radius) / (radius * 2);
+        card.style.transform = `translateX(${x}px) translateZ(${z}px) scale(${nZ * 1.4})`;
+        card.style.opacity   = Math.pow(nZ, 2.5);
+    });
+
+    /* Earth */
+    if (isEarthVisible) {
+        earthMesh.rotation.y += 0.003;
+        atmGlow.rotation.y   += 0.003;
+        earthRenderer.render(earthScene, earthCamera);
+    }
+}
+animate();
+
+/* ============================================================
+   MOVIE MODAL
+   ============================================================ */
+let currentMovieLink = '';
+function openMovie(m) {
+    document.getElementById('modalTitle').innerText = m.title;
+    document.getElementById('modalDesc').innerText  = m.desc;
+    document.getElementById('modalImg').src         = m.img;
+    document.getElementById('modalYear').innerText  = m.year + ' · ONYX COLLECTION';
+    document.getElementById('modalStars').innerText = m.rating;
+    currentMovieLink = m.link || '';
+    const playBtn = document.getElementById('modalPlayBtn');
+    if (currentMovieLink) {
+        playBtn.href = currentMovieLink; playBtn.style.opacity = '1'; playBtn.style.pointerEvents = 'all';
+    } else {
+        playBtn.href = '#'; playBtn.style.opacity = '0.45'; playBtn.style.pointerEvents = 'none';
+    }
+    const modal = document.getElementById('movie-modal');
+    modal.style.display = 'flex';
+    setTimeout(() => modal.style.opacity = '1', 10);
+    modal.classList.add('active');
+}
+function handlePlay(e) {
+    if (!currentMovieLink) { e.preventDefault(); return false; }
+    return true;
+}
+function closeModal() {
+    const modal = document.getElementById('movie-modal');
+    modal.style.opacity = '0';
+    modal.classList.remove('active');
+    setTimeout(() => modal.style.display = 'none', 500);
+}
+document.getElementById('movie-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+
+/* ============================================================
+   CONTACT / MUSIC
+   ============================================================ */
+function sendContactPage() { alert('Message transmitted to the stars! ✦'); goHome(); }
+
+let playing = false;
+function toggleMusic() {
+    const audio = document.getElementById('space-audio');
+    const btn   = document.getElementById('music-btn');
+    if (playing) { audio.pause(); btn.textContent = '🔈 تشغيل الموسيقى'; }
+    else { audio.play().catch(()=>{}); btn.textContent = '🔊 كتم الصوت'; }
+    playing = !playing;
+}
+
+/* ============================================================
+   RESIZE
+   ============================================================ */
+window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    resizeEarthRenderer();
+});
+</script>
+</body>
+</html>
